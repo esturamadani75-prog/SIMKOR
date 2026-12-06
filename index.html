@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="SIMKOR: lab virtual konfigurasi dasar router MikroTik untuk siswa kelas XI TJKT">
+<title>SIMKOR 2.0 — Network Learning Lab</title>
+<style>
+/* Reset dasar */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+
+/* Layout: workbench — topologi (area simulasi) di kiri, panel kontrol langkah demi langkah di kanan; tab untuk Petunjuk / Lab / Hasil / Evaluasi */
+:root{
+  --paper:#EEF2F5; --surface:#FFFFFF; --ink:#142230; --muted:#566878; --line:#D3DCE4;
+  --accent:#1D5FA6; --accent-ink:#FFFFFF; --accent-soft:#E2ECF7;
+  --ok:#17804A; --ok-soft:#DFF2E7; --warn:#A8661A; --warn-soft:#FBEEDB; --bad:#B8372B; --bad-soft:#F8E1DE;
+  --term-bg:#0F1A24; --term-fg:#CFE3F2; --term-dim:#7F98AC; --term-ok:#6FD39A; --term-bad:#F08A7E;
+  --chassis:#24384A; --chassis-ink:#E8EFF5; --idle:#A9B6C2;
+  --f-display:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"Source Sans 3","Segoe UI",Roboto,Arial,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,"Courier New",monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0D141B; --surface:#152029; --ink:#E1E9F0; --muted:#94A6B5; --line:#2A3A48;
+  --accent:#6EA8E8; --accent-ink:#0D141B; --accent-soft:#1B2D40;
+  --ok:#55C487; --ok-soft:#14301F; --warn:#E3A853; --warn-soft:#33260F; --bad:#F07A6D; --bad-soft:#3A1A17;
+  --term-bg:#081018; --chassis:#2E465C; --chassis-ink:#E8EFF5; --idle:#4C5D6C; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0D141B; --surface:#152029; --ink:#E1E9F0; --muted:#94A6B5; --line:#2A3A48;
+  --accent:#6EA8E8; --accent-ink:#0D141B; --accent-soft:#1B2D40;
+  --ok:#55C487; --ok-soft:#14301F; --warn:#E3A853; --warn-soft:#33260F; --bad:#F07A6D; --bad-soft:#3A1A17;
+  --term-bg:#081018; --chassis:#2E465C; --chassis-ink:#E8EFF5; --idle:#4C5D6C; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{flex:none}
+.brand h1{font-family:var(--f-display);font-weight:700;font-size:30px;letter-spacing:.04em;margin:0;line-height:1}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:14px}
+nav.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px;flex-wrap:wrap}
+nav.tabs button{font:600 15px var(--f-body);border:0;background:none;color:var(--muted);padding:8px 14px;border-radius:7px;cursor:pointer}
+nav.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+nav.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h2{font-family:var(--f-display);font-weight:600;font-size:22px;letter-spacing:.02em;margin:0 0 10px;text-wrap:balance}
+h3{font-family:var(--f-display);font-weight:600;font-size:18px;margin:0 0 8px}
+.eyebrow{font:600 12px var(--f-display);text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.grid-lab{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.grid-lab{grid-template-columns:minmax(0,1fr)}}
+.grid-lab>*,.split>*,.stack>*{min-width:0}
+.topo-box{overflow-x:auto}
+.topo-box svg{display:block;width:100%;min-width:480px;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.notice{font-size:14px;background:var(--accent-soft);border-radius:8px;padding:10px 12px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.btn{font:600 15px var(--f-body);border-radius:8px;padding:9px 16px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.small{padding:5px 10px;font-size:14px}
+.steps{display:flex;flex-direction:column;gap:10px}
+details.step{border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+details.step summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 12px}
+details.step summary::-webkit-details-marker{display:none}
+.num{font:700 15px var(--f-display);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--paper);border:1px solid var(--line)}
+.step-title{font-weight:600}
+.step-title small{display:block;font-weight:400;color:var(--muted);font-size:13px;font-family:var(--f-mono)}
+.chip{font:600 12px var(--f-body);padding:3px 9px;border-radius:999px;white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok)} .chip.bad{background:var(--bad-soft);color:var(--bad)} .chip.idle{background:var(--paper);color:var(--muted)} .chip.warn{background:var(--warn-soft);color:var(--warn)}
+.step-body{padding:2px 12px 14px;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
+input[type=text],select{font:15px var(--f-mono);color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:8px 10px;width:100%;min-width:0}
+label.chk{display:flex;gap:8px;align-items:center;font-size:14px}
+.hint{font-size:13.5px;color:var(--muted);margin:0}
+.fb{font-size:13.5px;margin:0;padding:8px 10px;border-radius:7px}
+.fb.ok{background:var(--ok-soft);color:var(--ok)} .fb.bad{background:var(--bad-soft);color:var(--bad)}
+.term{background:var(--term-bg);color:var(--term-fg);font:13px/1.55 var(--f-mono);border-radius:10px;padding:12px 14px;overflow-x:auto;white-space:pre;max-height:280px;overflow-y:auto}
+.term .c{color:var(--term-dim)} .term .o{color:var(--term-ok)} .term .x{color:var(--term-bad)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+table.t{width:100%;border-collapse:collapse;font-size:14.5px}
+table.t th,table.t td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th{font:600 12px var(--f-display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.tbl{overflow-x:auto}
+.mono{font-family:var(--f-mono);font-size:13.5px}
+.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.prose{max-width:68ch}
+.prose ol,.prose ul{padding-left:22px;margin:6px 0}
+.prose li{margin:4px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:14.5px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-family:var(--f-mono)}
+.bars{display:flex;align-items:flex-end;gap:10px;height:150px;border-bottom:1px solid var(--line);padding:0 4px}
+.bar{flex:1;max-width:46px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar span.b{width:100%;background:var(--accent);border-radius:4px 4px 0 0;min-height:3px}
+.bar span.b.full{background:var(--ok)}
+.bar-x{display:flex;gap:10px;padding:4px 4px 0;font-size:12px;color:var(--muted)}
+.bar-x span{flex:1;max-width:46px;text-align:center}
+/* Evaluasi: satu kolom, skor di bawah setelah semua soal */
+.quiz-panel{max-width:820px;margin:0 auto}
+.quiz-list{display:grid;gap:18px;margin-top:18px}
+.q + .q{border-top:1px solid var(--line);padding-top:18px}
+.q fieldset{border:0;margin:0;padding:0;display:grid;gap:6px;min-width:0}
+.q legend{font-weight:600;margin-bottom:8px;padding:0}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:15px}
+.opt:hover{border-color:var(--accent)}
+.opt input{margin-top:3px;accent-color:var(--accent)}
+.opt.picked{border-color:var(--accent);background:var(--accent-soft)}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt.locked{cursor:default}
+.opt-tag{margin-left:auto;font-size:12px;font-weight:600;white-space:nowrap}
+.opt.right .opt-tag{color:var(--ok)} .opt.wrong .opt-tag{color:var(--bad)}
+.quiz-foot{border-top:1px solid var(--line);margin-top:22px;padding-top:16px;display:grid;gap:14px}
+.quiz-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.quiz-bar .hint{margin:0}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.score-box{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:8px;justify-items:start}
+.score-head{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%}
+.score{font:700 44px/1.1 var(--f-display);font-variant-numeric:tabular-nums}
+.score small{font-size:18px;color:var(--muted);font-weight:600}
+.score-note{margin:0;font-size:15px}
+.prog{height:8px;border-radius:999px;background:var(--paper);border:1px solid var(--line);overflow:hidden}
+.prog span{display:block;height:100%;background:var(--ok);transition:width .3s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+footer{margin-top:24px;font-size:13px;color:var(--muted)}
+.toolbar,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.toolbar{margin-bottom:16px;justify-content:space-between}.toolbar label{display:flex;align-items:center;gap:6px}.toolbar select{width:auto}.reference{margin:12px 0}.reference summary{cursor:pointer;font-weight:600}.worksheet{display:grid;gap:6px;margin:14px 0;font-size:14px;font-weight:600}.worksheet textarea{width:100%;resize:vertical;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit}.challenge .step-body .fb{display:none}.challenge .step-body input::placeholder{color:transparent}.actions{margin:8px 0}.btn:hover{filter:brightness(.95)}.hint, .kv dd{overflow-wrap:anywhere}.topo-box svg{min-width:440px}@media(max-width:500px){.wrap{padding:12px}.panel{padding:12px}.row{grid-template-columns:minmax(0,1fr)}.kv{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}.tabs{width:100%}.tabs button{flex:1;padding:8px 5px}.opt{flex-wrap:wrap}.opt>span:not(.opt-tag){flex:1;min-width:0}.brand h1{font-size:26px}.bars,.bar-x{gap:4px}.notice>div{min-width:0;width:100%}}
+/* SIMKOR 2.0: independent learning workspace */
+:root{--paper:#f0f4fa;--surface:#fff;--ink:#17263c;--muted:#50647d;--line:#d9e2ee;--accent:#2459ce;--accent-soft:#e6eeff;--chassis:#203d6b;--f-body:system-ui,-apple-system,'Segoe UI',sans-serif;--f-display:var(--f-body)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#0d1524;--surface:#152238;--ink:#e7eefb;--muted:#acbdd4;--line:#30425c;--accent:#8eb1ff;--accent-soft:#233c61;--accent-ink:#0d1524}}
+:root[data-theme=dark]{--paper:#0d1524;--surface:#152238;--ink:#e7eefb;--muted:#acbdd4;--line:#30425c;--accent:#8eb1ff;--accent-soft:#233c61;--accent-ink:#0d1524}
+.wrap{max-width:1440px;padding:26px 36px 32px}.top{align-items:center!important}.brand h1{letter-spacing:-.04em;font-size:32px}.brand h1 small{font-size:12px;color:var(--accent);letter-spacing:0}.brand p{font-size:10px;letter-spacing:.15em;font-weight:700}.tabs{border-radius:14px!important}.tabs button{font-size:13px!important}.toolbar{padding:10px 0;border-top:1px solid var(--line)}.hero{background:linear-gradient(115deg,#102b59,#2459ce);color:white;border-radius:24px;padding:38px;display:grid;grid-template-columns:1.2fr 1fr;gap:32px;align-items:center;margin:8px 0 18px}.hero h2{font-size:clamp(30px,4vw,54px);line-height:1.1;letter-spacing:-.045em;margin:15px 0}.hero p{max-width:53ch;color:#dbe8ff}.hero-tag{font-size:11px;letter-spacing:.16em;font-weight:700}.hero .btn{background:#fff;color:#173d87;border-color:#fff}.hero .ghost{background:transparent;color:white}.hero-visual{display:flex;align-items:center;justify-content:center;padding:30px 0}.hero-visual span{border:1px solid #8fb3ff;background:#ffffff15;padding:22px 13px;border-radius:12px;font-size:12px;font-weight:700}.hero-visual i{height:2px;flex:1;max-width:70px;background:#8fb3ff}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}.metrics>div{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:4px}.metrics strong{font-size:30px;letter-spacing:-.05em;color:var(--accent)}.metrics span{font-size:13px;color:var(--muted)}.panel{border-radius:16px;padding:22px;box-shadow:0 3px 12px #142d4b06}.prose{max-width:none}.pagehead{margin:16px 0 24px}.pagehead h2{font-size:34px;letter-spacing:-.035em;margin:4px 0}.pagehead p{color:var(--muted);margin:0}.lesson-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:20px}.lesson-num{display:inline-grid;place-items:center;width:42px;height:42px;background:var(--accent-soft);color:var(--accent);border-radius:12px;font-weight:750;margin-bottom:14px}.lesson details{border-top:1px solid var(--line);padding:12px 0}.lesson summary,.cli-details summary{cursor:pointer;font-weight:650}.lesson .chk{margin-top:12px}.packet-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}.packet-controls label{flex:1;min-width:150px;font-size:13px}.packet-controls p{width:100%}.cli-details{margin-top:15px}.cli-details form{display:flex;align-items:end;gap:8px;margin:10px 0}.cli-details form label{flex:1;min-width:0}.cli-details pre{white-space:pre-wrap;overflow-wrap:anywhere}.notice{border-radius:14px;padding:16px}.notice select{margin-top:5px}.btn{border-radius:10px}.btn:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}footer{border-top:1px solid var(--line);padding-top:16px}.topo-box{background:var(--paper);border-radius:12px;padding:8px}.grid-lab{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+@media(max-width:900px){.wrap{padding:16px}.hero{grid-template-columns:1fr;padding:26px}.hero-visual{display:none}.lesson-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-lab{grid-template-columns:minmax(0,1fr)}}@media(max-width:520px){.wrap{padding:12px}.hero{padding:22px}.hero .btn{margin-bottom:6px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metrics>div{padding:14px}.lesson-grid{grid-template-columns:1fr}.panel{padding:14px}.tabs button{flex:1 1 28%}.pagehead h2{font-size:27px}.cli-details form{flex-wrap:wrap}.kv{font-size:13px}}
+@media print{body{background:white;color:#111}.top,.toolbar,footer,#view-rekap .actions,#view-rekap .hint,#view-rekap .pagehead p{display:none!important}.wrap{padding:20px}#view-rekap .panel{box-shadow:none;border:1px solid #999}#view-rekap .metrics>div{border:1px solid #999}#view-rekap input{border:none;background:white;color:#111}#view-rekap .pagehead h2::before{content:'SIMKOR 2.0 — Bukti penyelesaian latihan';display:block;font-size:24px}#view-rekap .pagehead h2{font-size:16px}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="12" width="40" height="20" rx="4" fill="var(--chassis)"/><rect x="7" y="18" width="7" height="8" rx="1" fill="var(--chassis-ink)"/><rect x="16" y="18" width="7" height="8" rx="1" fill="var(--chassis-ink)"/><circle cx="31" cy="22" r="2.4" fill="var(--ok)"/><circle cx="37" cy="22" r="2.4" fill="var(--warn)"/></svg>
+      <div><h1>SIMKOR <small>2.0</small></h1><p>NETWORK LEARNING LAB</p></div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Bagian media">
+      <button role="tab" id="tab-petunjuk" aria-selected="true" data-tab="petunjuk">Petunjuk</button>
+      <button role="tab" id="tab-materi" aria-selected="false" data-tab="materi">Materi</button>
+      <button role="tab" id="tab-lab" aria-selected="false" data-tab="lab">Lab Simulasi</button>
+      <button role="tab" id="tab-hasil" aria-selected="false" data-tab="hasil">Hasil Uji</button>
+      <button role="tab" id="tab-evaluasi" aria-selected="false" data-tab="evaluasi">Evaluasi</button>
+    <button role="tab" id="tab-rekap" aria-selected="false" data-tab="rekap">Rekap</button></nav>
+  </header><div class="toolbar"><span class="hint">SMK Negeri 1 Banyudono · Media latihan mandiri</span><label> Tema <select id="theme"><option value="auto">Otomatis</option><option value="light">Terang</option><option value="dark">Gelap</option></select></label><label class="chk"><input type="checkbox" id="sound"> Suara</label></div>
+
+  <!-- PETUNJUK -->
+  <section id="view-petunjuk" role="tabpanel" aria-labelledby="tab-petunjuk">
+    <div class="hero"><div><span class="hero-tag">KELAS XI TJKT · LAB VIRTUAL</span><h2>Bangun jaringan.<br>Temukan solusinya.</h2><p>Pelajari konfigurasi dasar MikroTik melalui simulasi interaktif, eksperimen, dan evaluasi mandiri.</p><button class="btn" data-go="materi">Pelajari materi →</button> <button class="btn ghost" data-go="lab">Buka simulasi</button></div><div class="hero-visual" aria-hidden="true"><span>ISP</span><i></i><span>ROUTER</span><i></i><span>LAN</span></div></div><div class="metrics"><div><strong>05</strong><span>Konfigurasi dasar</span></div><div><strong>07</strong><span>Uji konektivitas</span></div><div><strong>03</strong><span>Mode latihan</span></div><div><strong>WEB</strong><span>Tanpa instalasi</span></div></div><div class="split">
+      <div class="panel prose">
+        <span class="eyebrow">Skenario</span>
+        <h2>Hubungkan lab komputer sekolah ke internet</h2>
+        <p>Sekolah baru menerima layanan internet dari ISP. Tugasmu mengonfigurasi router agar semua komputer di lab otomatis mendapat alamat IP dan bisa membuka internet.</p>
+        <h3>Tujuan pembelajaran</h3>
+        <ol>
+          <li>Menetapkan alamat IP pada interface WAN dan LAN router sesuai data ISP dan rancangan jaringan.</li>
+          <li>Mengonfigurasi default route, DNS, DHCP server, dan NAT masquerade.</li>
+          <li>Menguji konektivitas klien serta menelusuri penyebab kegagalan dari hasil uji.</li>
+        </ol>
+        <h3>Cara memakai</h3>
+        <ol>
+          <li>Buka tab <b>Lab Simulasi</b>, kerjakan langkah 1–5 secara berurutan.</li>
+          <li>Topologi berubah setiap kali kamu mengubah isian. Garis hijau berarti terhubung.</li>
+          <li>Tekan <b>Jalankan uji konektivitas</b>, lalu baca umpan balik di tab <b>Hasil Uji</b>.</li>
+          <li>Coba ubah satu variabel (misalnya interface DHCP atau out-interface NAT) dan amati akibatnya.</li>
+          <li>Kerjakan 5 soal di tab <b>Evaluasi</b>.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <span class="eyebrow">Data dari ISP dan rancangan LAN</span>
+        <h2>Lembar kerja</h2>
+        <dl class="kv">
+          <dt>IP WAN (dari ISP)</dt><dd>10.10.10.2/30</dd>
+          <dt>Gateway ISP</dt><dd>10.10.10.1</dd>
+          <dt>DNS ISP</dt><dd>8.8.8.8</dd>
+          <dt>Interface ke ISP</dt><dd>ether1</dd>
+          <dt>Interface ke lab</dt><dd>ether2</dd>
+          <dt>Jaringan LAN</dt><dd>192.168.50.0/24</dd>
+          <dt>IP router (LAN)</dt><dd>192.168.50.1</dd>
+          <dt>Rentang DHCP</dt><dd>192.168.50.10–192.168.50.100</dd>
+        </dl>
+        <p class="hint" style="margin-top:12px">Data ini fiktif untuk keperluan latihan. Pada perangkat nyata, gunakan data dari ISP dan rancangan jaringan sekolah.</p>
+        <div style="margin-top:14px"><button class="btn" id="go-lab" type="button">Mulai lab</button></div>
+      </div>
+    </div>
+  </section>
+
+<section id="view-materi" role="tabpanel" aria-labelledby="tab-materi" hidden><div class="pagehead"><span class="eyebrow">01 / BELAJAR</span><h2>Modul konfigurasi dasar</h2><p>Pelajari konsep, menu RouterOS, dan kesalahan umum sebelum praktik.</p></div><div class="lesson-grid"><article class="panel lesson"><span class="lesson-num">01</span><h2>IP Address</h2><p>Alamat WAN dan LAN membedakan dua jaringan. Prefix /30 menyediakan dua host; /24 menyediakan 254 host.</p><p class="mono">IP › Addresses</p><details><summary>Contoh konfigurasi & kesalahan</summary><p>WAN 10.10.10.2/30 pada ether1; LAN 192.168.50.1/24 pada ether2.</p><p>Jika kedua alamat dipasang pada port sama, skenario tidak terpenuhi.</p></details><label class="chk"><input type="checkbox" class="learned" id="learn1"> Tandai sudah dipelajari</label></article><article class="panel lesson"><span class="lesson-num">02</span><h2>Default route</h2><p>Rute 0.0.0.0/0 digunakan ketika tidak ada rute yang lebih spesifik.</p><p class="mono">IP › Routes</p><details><summary>Contoh konfigurasi & kesalahan</summary><p>Gateway ISP 10.10.10.1.</p><p>Tanpa rute, router tidak mencapai IP internet.</p></details><label class="chk"><input type="checkbox" class="learned" id="learn2"> Tandai sudah dipelajari</label></article><article class="panel lesson"><span class="lesson-num">03</span><h2>DNS</h2><p>DNS menerjemahkan nama domain menjadi alamat IP.</p><p class="mono">IP › DNS</p><details><summary>Contoh konfigurasi & kesalahan</summary><p>Server 8.8.8.8; Allow Remote Requests jika klien memakai DNS router.</p><p>Ping IP bisa sukses walaupun resolusi nama gagal.</p></details><label class="chk"><input type="checkbox" class="learned" id="learn3"> Tandai sudah dipelajari</label></article><article class="panel lesson"><span class="lesson-num">04</span><h2>DHCP server</h2><p>DHCP membagikan alamat IP, gateway dan DNS kepada klien.</p><p class="mono">IP › DHCP Server</p><details><summary>Contoh konfigurasi & kesalahan</summary><p>ether2; pool 192.168.50.10–192.168.50.100; gateway dan DNS 192.168.50.1.</p><p>Pool tidak boleh mencakup IP router; interface WAN tidak melayani klien LAN.</p></details><label class="chk"><input type="checkbox" class="learned" id="learn4"> Tandai sudah dipelajari</label></article><article class="panel lesson"><span class="lesson-num">05</span><h2>NAT masquerade</h2><p>Masquerade mengganti alamat sumber paket klien dengan alamat WAN saat keluar.</p><p class="mono">IP › Firewall › NAT</p><details><summary>Contoh konfigurasi & kesalahan</summary><p>chain srcnat; out-interface ether1; action masquerade.</p><p>NAT salah membuat akses IP internet dari klien gagal.</p></details><label class="chk"><input type="checkbox" class="learned" id="learn5"> Tandai sudah dipelajari</label></article></div><button class="btn" data-go="lab">Lanjut ke lab →</button></section>
+  <!-- LAB -->
+  <section id="view-lab" role="tabpanel" aria-labelledby="tab-lab" hidden>
+    <div class="notice" id="notice"><div><label for="scenario"><b>Mode latihan</b></label><select id="scenario"><option value="guided">1 · Terbimbing</option><option value="trouble">2 · Troubleshooting</option><option value="challenge">3 · Tantangan mandiri</option></select><label for="fault" id="fault-label" hidden>Kasus troubleshooting <select id="fault"><option value="mixed">Gabungan DHCP, NAT, DNS</option><option value="dhcp">DHCP salah interface</option><option value="nat">NAT salah interface</option><option value="dns">DNS remote mati</option><option value="route">Gateway ISP salah</option><option value="pool">Pool konflik</option></select></label><p id="scenario-note" class="hint"></p></div><div class="actions"><button class="btn ghost small" id="restart" type="button">Ulangi mode</button><button class="btn ghost small" id="reset" type="button">Mulai dari kosong</button></div></div>
+    <details class="panel reference" id="reference"><summary>Data skenario ISP dan LAN</summary><p>WAN: 10.10.10.2/30 (ether1) · Gateway ISP: 10.10.10.1 · DNS: 8.8.8.8<br>LAN: 192.168.50.1/24 (ether2) · Pool: 192.168.50.10–192.168.50.100</p></details>
+    <div class="grid-lab">
+      <div class="stack">
+        <div class="panel">
+          <span class="eyebrow">Area simulasi</span>
+          <h2>Topologi jaringan</h2>
+          <div class="topo-box"><svg id="topo" viewBox="0 0 660 270" role="img" aria-label="Topologi: ISP, router, switch, tiga PC"></svg></div>
+          <div class="packet-controls"><label>Jalur paket <select id="packet-kind"><option value="ip">PC1 → 8.8.8.8</option><option value="dns">PC1 → google.com</option></select></label><button class="btn small" id="packet">Simulasikan paket</button><p id="packet-status" class="hint" role="status">Pilih jalur untuk melihat hasil perjalanan paket.</p></div><div class="legend"><span><i style="background:var(--ok)"></i>terhubung dan beralamat</span><span><i style="background:var(--warn)"></i>kabel terhubung, belum ada IP</span><span><i style="background:var(--idle)"></i>belum aktif</span></div>
+        </div>
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+            <div><span class="eyebrow">Terminal</span><h3 style="margin:0">Perintah setara (RouterOS CLI)</h3></div>
+            <button class="btn" id="run" type="button">Jalankan uji konektivitas</button>
+          </div>
+          <p class="hint">Perintah setara keluaran simulasi, bukan terminal RouterOS sungguhan. Perintah ditujukan untuk router lab kosong.</p><div class="term" id="term" aria-live="polite"></div><details class="cli-details"><summary>Terminal latihan interaktif</summary><p class="hint">Subset perintah RouterOS: help, /ip address add, /ip route add, /ip dns set, /ip pool add, /ip dhcp-server add, /ip dhcp-server network add, /ip firewall nat add, ping, /ip address print. Bukan emulator RouterOS.</p><form id="cli-form"><label class="f">Perintah<input id="cli-input" type="text" autocomplete="off" placeholder="help"></label><button class="btn small">Jalankan</button></form><pre id="cli-output" class="term" aria-live="polite">Ketik help untuk mulai.</pre></details>
+        </div>
+      </div>
+      <div class="panel">
+        <span class="eyebrow">Panel kontrol</span>
+        <h2>Konfigurasi router</h2>
+        <div class="prog" aria-hidden="true"><span id="progbar" style="width:0%"></span></div>
+        <p class="hint" id="progtext" style="margin:6px 0 12px">0 dari 5 langkah benar</p>
+        <div class="steps">
+          <details class="step" open id="s1">
+            <summary><span class="num">1</span><span class="step-title">Alamat IP interface<small>IP › Addresses</small></span><span class="chip idle" id="c1">Belum</span></summary>
+            <div class="step-body">
+              <div class="row">
+                <label class="f">Address (WAN)<input type="text" id="a1-addr" placeholder="contoh 10.10.10.2/30" autocomplete="off"></label>
+                <label class="f">Interface<select id="a1-if"><option>ether1</option><option>ether2</option></select></label>
+              </div>
+              <div class="row">
+                <label class="f">Address (LAN)<input type="text" id="a2-addr" placeholder="contoh 192.168.50.1/24" autocomplete="off"></label>
+                <label class="f">Interface<select id="a2-if"><option>ether1</option><option selected>ether2</option></select></label>
+              </div>
+              <p class="fb" id="f1" hidden></p>
+            </div>
+          </details>
+          <details class="step" id="s2">
+            <summary><span class="num">2</span><span class="step-title">Default route<small>IP › Routes</small></span><span class="chip idle" id="c2">Belum</span></summary>
+            <div class="step-body">
+              <div class="row">
+                <label class="f">Dst. address<input type="text" id="rt-dst" value="0.0.0.0/0" autocomplete="off"></label>
+                <label class="f">Gateway<input type="text" id="rt-gw" placeholder="IP gateway ISP" autocomplete="off"></label>
+              </div>
+              <p class="fb" id="f2" hidden></p>
+            </div>
+          </details>
+          <details class="step" id="s3">
+            <summary><span class="num">3</span><span class="step-title">DNS router<small>IP › DNS</small></span><span class="chip idle" id="c3">Belum</span></summary>
+            <div class="step-body">
+              <label class="f">Servers<input type="text" id="dns-servers" placeholder="contoh 8.8.8.8" autocomplete="off"></label>
+              <label class="chk"><input type="checkbox" id="dns-remote"> Allow Remote Requests (router melayani DNS untuk klien)</label>
+              <p class="fb" id="f3" hidden></p>
+            </div>
+          </details>
+          <details class="step" id="s4">
+            <summary><span class="num">4</span><span class="step-title">DHCP server<small>IP › DHCP Server</small></span><span class="chip idle" id="c4">Belum</span></summary>
+            <div class="step-body">
+              <label class="chk"><input type="checkbox" id="dhcp-on"> Aktifkan DHCP server</label>
+              <div class="row">
+                <label class="f">Interface<select id="dhcp-if"><option>ether1</option><option selected>ether2</option></select></label>
+                <label class="f">Gateway untuk klien<input type="text" id="dhcp-gw" placeholder="IP router di LAN" autocomplete="off"></label>
+              </div>
+              <div class="row">
+                <label class="f">Pool awal<input type="text" id="pool-start" placeholder="192.168.50.10" autocomplete="off"></label>
+                <label class="f">Pool akhir<input type="text" id="pool-end" placeholder="192.168.50.100" autocomplete="off"></label>
+              </div>
+              <label class="f">DNS untuk klien<input type="text" id="dhcp-dns" placeholder="IP router LAN atau DNS publik" autocomplete="off"></label>
+              <p class="fb" id="f4" hidden></p>
+            </div>
+          </details>
+          <details class="step" id="s5">
+            <summary><span class="num">5</span><span class="step-title">NAT agar LAN bisa ke internet<small>IP › Firewall › NAT</small></span><span class="chip idle" id="c5">Belum</span></summary>
+            <div class="step-body">
+              <label class="chk"><input type="checkbox" id="nat-on"> Tambahkan aturan NAT</label>
+              <div class="row">
+                <label class="f">Chain<select id="nat-chain"><option>srcnat</option><option>dstnat</option></select></label>
+                <label class="f">Out. interface<select id="nat-out"><option>ether1</option><option>ether2</option></select></label>
+                <label class="f">Action<select id="nat-action"><option>masquerade</option><option>accept</option><option>drop</option></select></label>
+              </div>
+              <p class="fb" id="f5" hidden></p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HASIL -->
+  <section id="view-hasil" role="tabpanel" aria-labelledby="tab-hasil" hidden>
+    <div class="pagehead"><span class="eyebrow">03 / ANALISIS</span><h2>Diagnostik jaringan</h2></div><div class="split">
+      <div class="panel">
+        <span class="eyebrow">Hasil uji konektivitas terakhir</span>
+        <h2 id="hasil-title">Belum ada uji</h2><p id="stale" class="hint" hidden>Konfigurasi telah berubah. Jalankan uji lagi untuk memperbarui hasil.</p><div class="actions"><button class="btn ghost small" id="back-lab">Kembali ke lab</button><button class="btn small" id="to-quiz">Ke evaluasi</button></div>
+        <div class="tbl"><table class="t"><thead><tr><th>Uji</th><th>Status</th><th>Umpan balik</th></tr></thead><tbody id="hasil-body"></tbody></table></div>
+      </div>
+      <div class="stack">
+        <div class="panel">
+          <span class="eyebrow">Grafik percobaan</span>
+          <h2>Uji lulus per percobaan</h2>
+          <div class="bars" id="bars"></div>
+          <div class="bar-x" id="bars-x"></div>
+          <p class="hint" style="margin-top:8px">Batang hijau menandai percobaan dengan 7 dari 7 uji lulus.</p>
+        </div>
+        <div class="panel">
+          <span class="eyebrow">Refleksi</span>
+          <h3>Pertanyaan untuk LKPD</h3>
+          <ol class="hint" style="padding-left:20px;margin:0">
+            <li>Uji mana yang pertama kali gagal? Langkah konfigurasi mana yang memengaruhinya?</li>
+            <li>Apa yang terjadi jika out-interface NAT diganti ke ether2? Mengapa?</li>
+            <li>Mengapa klien bisa ping 8.8.8.8 tetapi belum tentu bisa membuka google.com?</li>
+          </ol>
+          <div id="reflection"></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel reference"><h2>LKPD eksplorasi</h2><p class="hint">Mulai dari kondisi 7/7 lulus. Ubah satu variabel, jalankan uji, catat hasil, lalu kembalikan konfigurasi sebelum eksperimen berikutnya.</p><div id="lkpd"></div><button class="btn" id="export">Unduh catatan LKPD</button></div>
+  </section>
+
+  <!-- EVALUASI -->
+  <section id="view-evaluasi" role="tabpanel" aria-labelledby="tab-evaluasi" hidden>
+    <div class="panel quiz-panel">
+      <span class="eyebrow">Evaluasi</span>
+      <h2>Uji pemahaman konfigurasi dasar</h2>
+      <p class="hint">Jawab kelima soal. Kamu masih boleh mengganti jawaban. Skor dan pembahasan baru muncul setelah kamu menekan <b>Cek skor</b>.</p>
+      <div class="quiz-list" id="quiz"></div>
+      <div class="quiz-foot">
+        <div class="quiz-bar">
+          <p class="hint" id="quiz-progress">0 dari 5 soal dijawab</p>
+          <button class="btn" id="quiz-check" type="button" disabled>Cek skor</button>
+        </div>
+        <div class="score-box" id="score-box" hidden>
+          <div class="score-head">
+            <div>
+              <span class="eyebrow">Skor kamu</span>
+              <div class="score" id="score">0/5</div>
+            </div>
+            <span class="chip" id="score-chip">–</span>
+          </div>
+          <p class="score-note" id="score-note"></p>
+          <button class="btn ghost small" id="quiz-reset" type="button">Ulangi soal</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+<section id="view-rekap" role="tabpanel" aria-labelledby="tab-rekap" hidden><div class="pagehead"><span class="eyebrow">05 / PROGRES</span><h2>Rekap pembelajaran</h2><p>Ringkasan sesi latihan pada perangkat ini. Bukan nilai resmi sekolah.</p></div><div class="metrics" id="recap-metrics"></div><div class="panel"><h2 id="completion">Progres belajar</h2><p id="completion-note"></p><label class="f">Nama untuk bukti penyelesaian (opsional, tidak dikirim ke server)<input type="text" id="student" maxlength="80" placeholder="Nama siswa"></label><div class="actions"><button class="btn" id="certificate" disabled>Cetak bukti penyelesaian</button><button class="btn ghost" id="download-summary">Unduh rekap</button><button class="btn ghost" id="clear-session">Hapus data lokal</button></div><p class="hint">Syarat bukti penyelesaian: seluruh materi ditandai, hasil uji terbaru 7/7 dan evaluasi minimal 4/5.</p></div></section><footer>SIMKOR v2.0 · Estu Setyoadi Galih Ramadani · K3524050 · Media pembelajaran Teknologi Pembelajaran. Simulasi ini menyederhanakan perilaku router agar fokus pada konsep; antarmuka tidak meniru produk resmi.</footer>
+</div>
+<script>
+// SIMKOR – Simulasi Konfigurasi Router
+// Model berbasis aturan: input (V1–V9) -> aturan (R1–R7) -> output (topologi, uji, umpan balik)
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var ISP_GW = "10.10.10.1", WAN_IP = "10.10.10.2";
+  var PUBLIC_DNS = ["8.8.8.8","8.8.4.4","1.1.1.1","1.0.0.1"];
+
+  // ---------- IP helpers ----------
+  function toInt(ip){
+    var p = String(ip).trim().split(".");
+    if(p.length!==4) return null;
+    var n = 0;
+    for(var i=0;i<4;i++){ if(!/^\d{1,3}$/.test(p[i])) return null; var v=+p[i]; if(v>255) return null; n = n*256+v; }
+    return n;
+  }
+  function toIp(n){ return [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255].join("."); }
+  function parseCidr(s){
+    var m = String(s||"").trim().match(/^([\d.]+)\/(\d{1,2})$/);
+    if(!m) return null;
+    var ip = toInt(m[1]), pre = +m[2];
+    if(ip===null || pre<1 || pre>32) return null;
+    var mask = pre===32 ? 0xFFFFFFFF : (0xFFFFFFFF << (32-pre))>>>0;
+    var net = (ip & mask)>>>0, bc = (net | (~mask>>>0))>>>0;
+    return {ip:ip, pre:pre, net:net, bc:bc, str:m[1]};
+  }
+  function inNet(n, c){ return c && n!==null && n>c.net && n<c.bc; }
+
+  // ---------- state ----------
+  var FIELDS = ["a1-addr","a1-if","a2-addr","a2-if","rt-dst","rt-gw","dns-servers","dns-remote","dhcp-on","dhcp-if","dhcp-gw","pool-start","pool-end","dhcp-dns","nat-on","nat-chain","nat-out","nat-action"];
+  var EXAMPLE = {"a1-addr":"10.10.10.2/30","a1-if":"ether1","a2-addr":"192.168.50.1/24","a2-if":"ether2","rt-dst":"0.0.0.0/0"};
+  function val(id){ var el=$(id); return el.type==="checkbox" ? el.checked : el.value.trim(); }
+  function read(){ var o={}; FIELDS.forEach(function(f){ o[f]=val(f); }); return o; }
+
+  // ---------- model: input -> rules -> output ----------
+  function evaluate(c){
+    var r = {steps:[], tests:[], pcs:[], cli:[]};
+    var addrs = {};
+    var a1 = parseCidr(c["a1-addr"]), a2 = parseCidr(c["a2-addr"]);
+    if(a1) addrs[c["a1-if"]] = a1;
+    if(a2){ if(addrs[c["a2-if"]]) addrs.conflict = true; else addrs[c["a2-if"]] = a2; }
+    var e1 = addrs.ether1, e2 = addrs.ether2;
+
+    // Step 1
+    var s1 = {ok:false, msg:""};
+    if(!c["a1-addr"] && !c["a2-addr"]) s1.msg = "";
+    else if(c["a1-addr"] && !a1) s1.msg = "Format address WAN belum benar. Tulis seperti 10.10.10.2/30 (IP/prefix).";
+    else if(c["a2-addr"] && !a2) s1.msg = "Format address LAN belum benar. Tulis seperti 192.168.50.1/24.";
+    else if(addrs.conflict) s1.msg = "Kedua address dipasang di interface yang sama. WAN di ether1, LAN di ether2.";
+    else if(!e1 || toIp(e1.ip)!==WAN_IP || e1.pre!==30) s1.msg = "ether1 harus memakai IP dari ISP: 10.10.10.2/30.";
+    else if(!e2 || toIp(e2.ip)!=="192.168.50.1" || e2.pre!==24) s1.msg = "ether2 harus memakai IP router LAN: 192.168.50.1/24.";
+    else { s1.ok = true; s1.msg = "Benar. Router punya alamat di sisi ISP dan sisi lab."; }
+    r.steps.push(s1);
+
+    var wanUp = !!(e1 && toIp(e1.ip)===WAN_IP && e1.pre===30 && !addrs.conflict && inNet(toInt(ISP_GW), e1));
+
+    // Step 2
+    var s2 = {ok:false,msg:""};
+    var dstOk = c["rt-dst"]==="0.0.0.0/0";
+    if(!c["rt-gw"]) s2.msg = "";
+    else if(!dstOk) s2.msg = "Default route memakai dst-address 0.0.0.0/0 (semua tujuan).";
+    else if(toInt(c["rt-gw"])===null) s2.msg = "Gateway harus berupa alamat IP.";
+    else if(c["rt-gw"]!==ISP_GW) s2.msg = "Gateway default route adalah router ISP, yaitu 10.10.10.1.";
+    else { s2.ok = true; s2.msg = "Benar. Paket ke luar jaringan diteruskan ke ISP."; }
+    r.steps.push(s2);
+    var routeOk = dstOk && c["rt-gw"]===ISP_GW;
+
+    // Step 3
+    var s3 = {ok:false,msg:""};
+    var dnsList = c["dns-servers"].split(",").map(function(x){return x.trim();}).filter(Boolean);
+    var dnsOk = dnsList.length>0 && dnsList.every(function(d){ return PUBLIC_DNS.indexOf(d)>=0; });
+    if(!dnsList.length) s3.msg = "";
+    else if(!dnsOk) s3.msg = "Isi server DNS dari ISP (8.8.8.8). Alamat itu dipakai router untuk menerjemahkan nama domain.";
+    else if(!c["dns-remote"] && (!c["dhcp-dns"] || c["dhcp-dns"]==="192.168.50.1")) { s3.ok = false; s3.msg = "Server DNS benar. Aktifkan Allow Remote Requests karena router menjadi DNS bagi klien."; }
+    else { s3.ok = true; s3.msg = "Benar. Router bisa menjawab permintaan DNS dari klien."; }
+    r.steps.push(s3);
+
+    // Step 4
+    var s4 = {ok:false,msg:""}, dhcpOk = false;
+    var ps = toInt(c["pool-start"]), pe = toInt(c["pool-end"]);
+    if(!c["dhcp-on"]) s4.msg = "";
+    else if(c["dhcp-if"]!=="ether2") s4.msg = "DHCP server dipasang di "+c["dhcp-if"]+". Klien ada di ether2, jadi permintaan IP mereka tidak pernah diterima.";
+    else if(!e2 || toIp(e2.ip)!=="192.168.50.1" || e2.pre!==24 || addrs.conflict) s4.msg = "Alamat LAN ether2 belum sesuai skenario. Periksa langkah 1.";
+    else if(ps===null || pe===null) s4.msg = "Isi pool awal dan akhir dengan alamat IP.";
+    else if(!inNet(ps,e2) || !inNet(pe,e2)) s4.msg = "Rentang pool harus berada di jaringan "+toIp(e2.net)+"/"+e2.pre+".";
+    else if(ps>pe) s4.msg = "Pool awal harus lebih kecil dari pool akhir.";
+    else if(pe-ps+1<3) s4.msg = "Pool harus menyediakan minimal tiga alamat untuk PC1–PC3.";
+    else if(e2.ip>=ps && e2.ip<=pe) s4.msg = "Rentang pool memuat IP router ("+toIp(e2.ip)+"). Mulailah dari .10 agar tidak bentrok.";
+    else {
+      dhcpOk = true;
+      if(c["dhcp-gw"]!==toIp(e2.ip)) s4.msg = "Klien sudah dapat IP, tetapi gateway untuk klien harus IP router di LAN ("+toIp(e2.ip)+").";
+      else if(c["dhcp-dns"]!==toIp(e2.ip) && PUBLIC_DNS.indexOf(c["dhcp-dns"])<0) s4.msg = "Isi DNS untuk klien: IP router LAN atau DNS publik.";
+      else { s4.ok = true; s4.msg = "Benar. Klien menerima IP, gateway, dan DNS secara otomatis."; }
+    }
+    r.steps.push(s4);
+
+    // Step 5
+    var s5 = {ok:false,msg:""};
+    var natOk = c["nat-on"] && c["nat-chain"]==="srcnat" && c["nat-action"]==="masquerade" && c["nat-out"]==="ether1";
+    if(!c["nat-on"]) s5.msg = "";
+    else if(c["nat-chain"]!=="srcnat") s5.msg = "Chain dstnat mengubah alamat tujuan. Untuk berbagi internet, ubah alamat sumber dengan chain srcnat.";
+    else if(c["nat-action"]!=="masquerade") s5.msg = "Action "+c["nat-action"]+" tidak menyamarkan alamat. Pakai masquerade.";
+    else if(c["nat-out"]!=="ether1") s5.msg = "Out-interface harus ether1 (menuju ISP). Jika ether2, alamat LAN tidak pernah disamarkan saat keluar ke internet.";
+    else { s5.ok = true; s5.msg = "Benar. Alamat sumber klien diganti IP WAN saat keluar lewat ether1."; }
+    r.steps.push(s5);
+
+    // ---------- outputs ----------
+    var poolSize = dhcpOk ? (pe-ps+1) : 0;
+    for(var i=0;i<3;i++) r.pcs.push(dhcpOk && i<poolSize ? toIp(ps+i) : null);
+    var pcHasIp = !!r.pcs[0];
+    var pcGw = pcHasIp && c["dhcp-gw"]===toIp(e2.ip);
+    var routerNet = wanUp && routeOk;
+    var routerDns = routerNet && dnsOk;
+    var pcNet = pcGw && routerNet && natOk;
+    var clientDns = c["dhcp-dns"];
+    var viaRouter = e2 && clientDns===toIp(e2.ip);
+    var pcDns = pcNet && ((viaRouter && c["dns-remote"] && routerDns) || PUBLIC_DNS.indexOf(clientDns)>=0);
+
+    function T(name, cmd, ok, why){ r.tests.push({name:name, cmd:cmd, ok:ok, why:why}); }
+    T("Router → gateway ISP", "ping 10.10.10.1", wanUp, wanUp ? "Link WAN aktif." : "ether1 belum beralamat 10.10.10.2/30 (langkah 1).");
+    T("Router → internet (IP)", "ping 8.8.8.8", routerNet, routerNet ? "Default route bekerja." : (!wanUp ? "Perbaiki link WAN dulu." : "Default route belum benar: gunakan 0.0.0.0/0 via 10.10.10.1 (langkah 2)."));
+    T("Router → internet (nama)", "ping google.com", routerDns, routerDns ? "DNS router bekerja." : (!routerNet ? "Router belum bisa ke internet." : "Server DNS router belum valid (langkah 3)."));
+    T("PC → mendapat IP", "ipconfig /renew", pcHasIp, pcHasIp ? "PC1 menerima "+r.pcs[0]+"." : (s4.msg || "PC belum mendapat IP. Aktifkan DHCP server (langkah 4)."));
+    T("PC → gateway", "ping 192.168.50.1", pcGw, pcGw ? "Gateway klien benar." : (!pcHasIp ? "PC belum punya IP. Periksa DHCP (langkah 4)." : "Gateway yang diberikan DHCP salah (langkah 4)."));
+    T("PC → internet (IP)", "ping 8.8.8.8", pcNet, pcNet ? "NAT masquerade bekerja." : (!pcGw ? "PC belum bisa mencapai gateway." : (!routerNet ? "Router sendiri belum bisa ke internet." : "Paket klien belum disamarkan. Periksa aturan NAT (langkah 5).")));
+    T("PC → buka google.com", "nslookup google.com", pcDns, pcDns ? "Klien bisa menerjemahkan nama domain." : (!pcNet ? "PC belum bisa ke internet." : (viaRouter ? "DNS klien menunjuk router, tetapi Allow Remote Requests mati atau DNS router kosong." : "DNS untuk klien belum benar (langkah 4).")));
+
+    // CLI equivalent
+    var L = r.cli;
+    if(a1) L.push("/ip address add address="+c["a1-addr"]+" interface="+c["a1-if"]);
+    if(a2) L.push("/ip address add address="+c["a2-addr"]+" interface="+c["a2-if"]);
+    if(c["rt-gw"]) L.push("/ip route add dst-address="+c["rt-dst"]+" gateway="+c["rt-gw"]);
+    if(dnsList.length) L.push("/ip dns set servers="+dnsList.join(",")+" allow-remote-requests="+(c["dns-remote"]?"yes":"no"));
+    if(c["dhcp-on"]){
+      L.push("/ip pool add name=pool-lan ranges="+(c["pool-start"]||"?")+"-"+(c["pool-end"]||"?"));
+      L.push("/ip dhcp-server add name=dhcp-lan interface="+c["dhcp-if"]+" address-pool=pool-lan disabled=no");
+      L.push("/ip dhcp-server network add address="+(e2?toIp(e2.net)+"/"+e2.pre:"?")+" gateway="+(c["dhcp-gw"]||"?")+" dns-server="+(c["dhcp-dns"]||"?"));
+    }
+    if(c["nat-on"]) L.push("/ip firewall nat add chain="+c["nat-chain"]+" out-interface="+c["nat-out"]+" action="+c["nat-action"]);
+    r.wanUp = wanUp; r.e2 = e2; r.pcNet = pcNet; r.pcDns = pcDns;
+    return r;
+  }
+
+  // ---------- render topology ----------
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, text){ var e=document.createElementNS(NS,tag); for(var k in attrs) e.setAttribute(k, attrs[k]); if(text!=null) e.textContent=text; return e; }
+  function drawTopo(r){
+    var s = $("topo"); while(s.firstChild) s.removeChild(s.firstChild);
+    var col = function(st){ return st==="up" ? "var(--ok)" : st==="half" ? "var(--warn)" : "var(--idle)"; };
+    function link(x1,y1,x2,y2,st){ s.appendChild(el("line",{x1:x1,y1:y1,x2:x2,y2:y2,stroke:col(st),"stroke-width":st==="off"?3:5,"stroke-dasharray":st==="off"?"6 6":"none","stroke-linecap":"round"})); }
+    var lanSt = r.e2 ? "up" : "off";
+    link(118,135,214,135, r.wanUp ? "up" : "off");
+    link(326,135,398,135, lanSt);
+    var pcY=[52,135,218];
+    pcY.forEach(function(y,i){ link(462,135,508,y, r.pcs[i] ? "up" : (r.e2 ? "half" : "off")); });
+    // cloud
+    var g = el("g",{});
+    g.appendChild(el("ellipse",{cx:66,cy:135,rx:54,ry:34,fill:"var(--surface)",stroke:"var(--line)","stroke-width":2}));
+    g.appendChild(el("text",{x:66,y:130,"text-anchor":"middle","font-family":"var(--f-display)","font-weight":700,"font-size":16,fill:"var(--ink)"},"ISP"));
+    g.appendChild(el("text",{x:66,y:148,"text-anchor":"middle","font-family":"var(--f-mono)","font-size":11,fill:"var(--muted)"},"10.10.10.1"));
+    s.appendChild(g);
+    // router
+    s.appendChild(el("rect",{x:214,y:106,width:112,height:58,rx:8,fill:"var(--chassis)"}));
+    s.appendChild(el("text",{x:270,y:128,"text-anchor":"middle","font-family":"var(--f-display)","font-weight":700,"font-size":14,fill:"var(--chassis-ink)"},"ROUTER"));
+    s.appendChild(el("circle",{cx:228,cy:150,r:5,fill:r.wanUp?"var(--ok)":"var(--idle)"}));
+    s.appendChild(el("circle",{cx:312,cy:150,r:5,fill:r.e2?"var(--ok)":"var(--idle)"}));
+    s.appendChild(el("text",{x:240,y:154,"font-family":"var(--f-mono)","font-size":9.5,fill:"var(--chassis-ink)"},"e1"));
+    s.appendChild(el("text",{x:290,y:154,"font-family":"var(--f-mono)","font-size":9.5,fill:"var(--chassis-ink)"},"e2"));
+    s.appendChild(el("text",{x:166,y:124,"text-anchor":"middle","font-family":"var(--f-mono)","font-size":10.5,fill:"var(--muted)"},"ether1"));
+    s.appendChild(el("text",{x:362,y:124,"text-anchor":"middle","font-family":"var(--f-mono)","font-size":10.5,fill:"var(--muted)"},"ether2"));
+    s.appendChild(el("text",{x:270,y:186,"text-anchor":"middle","font-family":"var(--f-mono)","font-size":10.5,fill:"var(--muted)"},r.e2 ? "LAN "+toIp(r.e2.ip) : "LAN belum beralamat"));
+    // switch
+    s.appendChild(el("rect",{x:398,y:118,width:64,height:34,rx:6,fill:"var(--surface)",stroke:"var(--line)","stroke-width":2}));
+    s.appendChild(el("text",{x:430,y:139,"text-anchor":"middle","font-family":"var(--f-display)","font-weight":600,"font-size":12,fill:"var(--ink)"},"SWITCH"));
+    // pcs
+    pcY.forEach(function(y,i){
+      var ok = !!r.pcs[i];
+      s.appendChild(el("rect",{x:508,y:y-18,width:44,height:30,rx:4,fill:"var(--surface)",stroke:ok?"var(--ok)":"var(--line)","stroke-width":2}));
+      s.appendChild(el("rect",{x:522,y:y+12,width:16,height:6,fill:"var(--line)"}));
+      s.appendChild(el("text",{x:530,y:y+2,"text-anchor":"middle","font-family":"var(--f-display)","font-weight":600,"font-size":12,fill:"var(--ink)"},"PC"+(i+1)));
+      s.appendChild(el("text",{x:560,y:y-2,"font-family":"var(--f-mono)","font-size":9.5,fill:ok?"var(--ok)":"var(--muted)"},ok ? r.pcs[i] : "tanpa IP"));
+      if(ok) s.appendChild(el("text",{x:560,y:y+12,"font-family":"var(--f-mono)","font-size":9.5,fill:r.pcDns?"var(--ok)":"var(--muted)"}, r.pcDns ? "internet ✓" : (r.pcNet ? "IP saja" : "lokal")));
+    });
+  }
+
+  // ---------- render panel ----------
+  function renderSteps(r){
+    var done = 0;
+    r.steps.forEach(function(st,i){
+      var n=i+1, chip=$("c"+n), fb=$("f"+n);
+      if(st.ok){ done++; chip.className="chip ok"; chip.textContent="Benar"; }
+      else if(st.msg){ chip.className="chip bad"; chip.textContent="Perlu dicek"; }
+      else { chip.className="chip idle"; chip.textContent="Belum"; }
+      if(st.msg){ fb.hidden=false; fb.className="fb "+(st.ok?"ok":"bad"); fb.textContent=st.msg; } else { fb.hidden=true; }
+    });
+    $("progbar").style.width = (done/5*100)+"%";
+    $("progtext").textContent = done+" dari 5 langkah benar";
+  }
+  var termLines = [];
+  function renderTerm(r, extra){
+    var t = $("term"); t.textContent = "";
+    function line(txt, cls){ var sp=document.createElement("span"); if(cls) sp.className=cls; sp.textContent=txt+"\n"; t.appendChild(sp); }
+    line("# konfigurasi saat ini", "c");
+    if(!r.cli.length) line("# (belum ada perintah)", "c");
+    r.cli.forEach(function(c){ line("[admin@SIMKOR] > "+c); });
+    (extra||[]).forEach(function(x){ line(x[0], x[1]); });
+    t.scrollTop = t.scrollHeight;
+  }
+
+  // ---------- results ----------
+  var history = [], lastRun = null, attempt=0, lastConfig="";
+  function runTests(){
+    var r = evaluate(read());
+    lastRun = r; lastConfig=JSON.stringify(read()); attempt++; $("stale").hidden=true;
+    var passed = r.tests.filter(function(t){return t.ok;}).length;
+    history.push(passed); if(history.length>10) history.shift();
+    var extra = [["",null],["# uji konektivitas #"+attempt, "c"]];
+    r.tests.forEach(function(t){
+      extra.push([(t.name.indexOf("PC")===0?"C:\\> ":"[admin@SIMKOR] > ")+t.cmd, null]);
+      extra.push([t.ok ? "  berhasil — "+t.why : "  gagal — "+t.why, t.ok?"o":"x"]);
+    });
+    renderTerm(r, extra);
+    renderHasil(); beep(passed===7);
+  }
+  function renderHasil(){
+    var body=$("hasil-body"); body.textContent="";
+    if(!lastRun){ $("hasil-title").textContent="Belum ada uji"; }
+    else {
+      var p = lastRun.tests.filter(function(t){return t.ok;}).length;
+      $("hasil-title").textContent = p+" dari 7 uji lulus";
+      lastRun.tests.forEach(function(t){
+        var tr=document.createElement("tr");
+        var td1=document.createElement("td"); td1.innerHTML="<b></b><br><span class='mono'></span>"; td1.querySelector("b").textContent=t.name; td1.querySelector(".mono").textContent=t.cmd;
+        var td2=document.createElement("td"); var c=document.createElement("span"); c.className="chip "+(t.ok?"ok":"bad"); c.textContent=t.ok?"Lulus":"Gagal"; td2.appendChild(c);
+        var td3=document.createElement("td"); td3.textContent=t.why;
+        tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); body.appendChild(tr);
+      });
+    }
+    var bars=$("bars"), bx=$("bars-x"); bars.textContent=""; bx.textContent="";
+    history.forEach(function(v,i){
+      var b=document.createElement("div"); b.className="bar";
+      var lab=document.createElement("span"); lab.textContent=v;
+      var col=document.createElement("span"); col.className="b"+(v===7?" full":""); col.style.height=(v/7*120)+"px";
+      b.appendChild(lab); b.appendChild(col); bars.appendChild(b);
+      var x=document.createElement("span"); x.textContent="#"+(attempt-history.length+i+1); bx.appendChild(x);
+    });
+  }
+
+  function refresh(){ $("packet-status").textContent="Konfigurasi siap diuji. Pilih jalur paket."; var r=evaluate(read()); renderSteps(r); drawTopo(r); renderTerm(r); $("stale").hidden=!lastRun || lastConfig===JSON.stringify(read()); }
+  FIELDS.forEach(function(f){ $(f).addEventListener("input", refresh); $(f).addEventListener("change", refresh); });
+  $("run").addEventListener("click", function(){ runTests(); show("hasil"); });
+  var FULL=Object.assign({}, EXAMPLE,{"rt-gw":"10.10.10.1","dns-servers":"8.8.8.8","dns-remote":true,"dhcp-on":true,"dhcp-if":"ether2","dhcp-gw":"192.168.50.1","pool-start":"192.168.50.10","pool-end":"192.168.50.100","dhcp-dns":"192.168.50.1","nat-on":true,"nat-chain":"srcnat","nat-out":"ether1","nat-action":"masquerade"});
+  function loadMode(blank){
+    var mode=$("scenario").value;
+    FIELDS.forEach(function(f){var e=$(f); if(e.type==="checkbox") e.checked=false; else if(e.tagName==="SELECT") e.selectedIndex=(f==="a2-if"||f==="dhcp-if")?1:0; else e.value="";});
+    var data=blank||mode==="challenge"?{}:mode==="trouble"?Object.assign({},FULL,{"dhcp-if":"ether1","nat-out":"ether2","dns-remote":false}):EXAMPLE;
+    if(!blank && mode==="trouble" && $("fault").value!=="mixed") {var faults={dhcp:{"dhcp-if":"ether1"},nat:{"nat-out":"ether2"},dns:{"dns-remote":false},route:{"rt-gw":"10.10.10.2"},pool:{"pool-start":"192.168.50.1"}}; data=Object.assign({},FULL,faults[$("fault").value]);} Object.keys(data).forEach(function(k){if($(k).type==="checkbox") $(k).checked=data[k]; else $(k).value=data[k];});
+    $("scenario-note").textContent=blank?"Isian dikosongkan. Susun konfigurasi dari awal.":mode==="guided"?"Langkah 1 sudah terisi. Lanjutkan langkah 2–5.":mode==="trouble"?"Router sudah dikonfigurasi, tetapi klien gagal mengakses internet. Temukan dan perbaiki kesalahannya.":"Susun konfigurasi tanpa petunjuk perbaikan. Data skenario tetap tersedia.";
+    document.documentElement.classList.toggle("challenge",mode==="challenge");
+    history=[]; attempt=0; lastRun=null; lastConfig=""; $("fault-label").hidden=mode!=="trouble"; refresh(); renderHasil();
+  }
+  $("scenario").addEventListener("change",function(){loadMode(false);});
+  $("fault").addEventListener("change",function(){loadMode(false);});
+  $("restart").addEventListener("click",function(){loadMode(false);});
+  $("reset").addEventListener("click",function(){loadMode(true);});
+  function beep(ok){if(!$("sound").checked)return; try{var ctx=new (window.AudioContext||window.webkitAudioContext)(), o=ctx.createOscillator(), g=ctx.createGain();o.frequency.value=ok?660:330;g.gain.value=.06;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.16);o.onended=function(){ctx.close();};}catch(e){}}
+  $("theme").addEventListener("change",function(){if(this.value==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=this.value;});
+  document.querySelectorAll("details.step").forEach(function(d){d.addEventListener("click",function(e){if(e.target.closest("summary")&&!d.open)document.querySelectorAll("details.step").forEach(function(other){if(other!==d)other.open=false;});});});
+  // ---------- tabs ----------
+  var tabs = Array.prototype.slice.call(document.querySelectorAll("nav.tabs button"));
+  function show(name){
+    if(name==="rekap") recap();
+    window.scrollTo(0,0);
+    tabs.forEach(function(b){ var on=b.dataset.tab===name; b.setAttribute("aria-selected", on?"true":"false"); $("view-"+b.dataset.tab).hidden=!on; });
+  }
+  tabs.forEach(function(b){ b.addEventListener("click", function(){ show(b.dataset.tab); }); });
+  $("back-lab").addEventListener("click",function(){show("lab");});
+  $("to-quiz").addEventListener("click",function(){show("evaluasi");});
+  $("go-lab").addEventListener("click", function(){ show("lab"); });
+  var h = (location.hash||"").replace("#","");
+  
+
+  // ---------- quiz ----------
+  var QUIZ = [
+    {q:"Klien di lab tidak mendapat IP, padahal DHCP server sudah aktif. Penyebab yang paling mungkin adalah …", o:["DHCP server dipasang di ether1, bukan di interface yang terhubung ke klien","Default route belum dibuat","Allow Remote Requests belum dicentang","NAT memakai action masquerade"], a:0, e:"DHCP server hanya melayani permintaan yang datang dari interface tempat ia dipasang. Klien terhubung lewat ether2."},
+    {q:"Fungsi aturan NAT srcnat dengan action masquerade pada skenario ini adalah …", o:["Membagi jaringan LAN menjadi beberapa subnet","Mengganti alamat sumber paket dari LAN dengan IP ether1 saat keluar ke internet","Memberikan IP otomatis kepada klien","Menerjemahkan nama domain menjadi alamat IP"], a:1, e:"Alamat 192.168.50.x tidak dikenal di internet, sehingga router menyamarkannya dengan IP WAN."},
+    {q:"Prefix /30 pada IP WAN menyediakan berapa alamat host yang dapat dipakai?", o:["1","2","4","30"], a:1, e:"/30 berisi 4 alamat: 1 network, 2 host (router ISP dan router sekolah), 1 broadcast."},
+    {q:"Klien berhasil ping 8.8.8.8 tetapi gagal membuka google.com. Bagian yang paling tepat diperiksa adalah …", o:["Kabel antara switch dan PC","Alamat IP ether1","Pengaturan DNS untuk klien dan Allow Remote Requests","Rentang pool DHCP"], a:2, e:"Ping ke IP berhasil berarti routing dan NAT benar. Kegagalan pada nama domain menunjuk ke DNS."},
+    {q:"Gateway yang seharusnya diberikan DHCP server kepada klien pada skenario ini adalah …", o:["10.10.10.1","10.10.10.2","192.168.50.1","8.8.8.8"], a:2, e:"Klien harus mengirim paket ke luar jaringan melalui router, yaitu IP ether2: 192.168.50.1."}
+  ];
+  var answers = {};      // jawaban siswa: indeks soal -> indeks pilihan
+  var checked = false;   // true setelah tombol "Cek skor" ditekan
+  var KKTP = 4;          // batas tuntas: minimal 4 dari 5 benar
+
+  function answeredCount(){ return Object.keys(answers).length; }
+
+  function renderQuiz(){
+    var box=$("quiz"); box.textContent="";
+    QUIZ.forEach(function(item, qi){
+      var wrap=document.createElement("div"); wrap.className="q";
+      var fs=document.createElement("fieldset"); var lg=document.createElement("legend"); lg.textContent=(qi+1)+". "+item.q; fs.appendChild(lg);
+      item.o.forEach(function(opt, oi){
+        var lab=document.createElement("label"); lab.className="opt";
+        var inp=document.createElement("input"); inp.type="radio"; inp.name="q"+qi; inp.id="q"+qi+"o"+oi;
+        inp.checked = answers[qi]===oi;
+        if(!checked){
+          // sebelum dicek: hanya tandai pilihan, tanpa benar/salah
+          if(answers[qi]===oi) lab.className+=" picked";
+          inp.addEventListener("change", function(){ answers[qi]=oi; renderQuiz(); $("q"+qi+"o"+oi).focus(); });
+        } else {
+          // sesudah dicek: kunci jawaban dan tampilkan benar/salah
+          inp.disabled=true; lab.className+=" locked";
+          var tag=null;
+          if(oi===item.a){ lab.className+=" right"; tag="Kunci"; }
+          else if(answers[qi]===oi){ lab.className+=" wrong"; tag="Jawabanmu"; }
+          if(oi===item.a && answers[qi]===oi) tag="Jawabanmu ✓";
+        }
+        var sp=document.createElement("span"); sp.textContent=opt;
+        lab.appendChild(inp); lab.appendChild(sp);
+        if(checked && tag){ var t=document.createElement("span"); t.className="opt-tag"; t.textContent=tag; lab.appendChild(t); }
+        fs.appendChild(lab);
+      });
+      wrap.appendChild(fs);
+      if(checked){
+        var ok = answers[qi]===item.a;
+        var p=document.createElement("p"); p.className="fb "+(ok?"ok":"bad"); p.style.marginTop="8px";
+        p.textContent=(ok?"Tepat. ":"Belum tepat. ")+item.e; wrap.appendChild(p);
+      }
+      box.appendChild(wrap);
+    });
+    renderQuizFoot();
+  }
+
+  function renderQuizFoot(){
+    var n = answeredCount(), total = QUIZ.length;
+    $("quiz-progress").textContent = checked ? "Semua jawaban sudah dicek." :
+      (n<total ? n+" dari "+total+" soal dijawab. Jawab semua soal untuk mengecek skor." : "Semua soal sudah dijawab. Silakan cek skor.");
+    $("quiz-check").disabled = checked || n<total;
+    $("quiz-check").hidden = checked;
+    $("score-box").hidden = !checked;
+    if(checked){
+      var sc=0; QUIZ.forEach(function(item, qi){ if(answers[qi]===item.a) sc++; });
+      var nilai = Math.round(sc/total*100);
+      $("score").innerHTML = sc+"/"+total+" <small>· nilai "+nilai+"</small>";
+      var pass = sc>=KKTP, chip=$("score-chip");
+      chip.className = "chip "+(pass?"ok":"bad"); chip.textContent = pass?"Tuntas":"Belum tuntas";
+      $("score-note").textContent = pass ? "Bagus. Lanjutkan ke praktik pada perangkat nyata saat giliranmu." : "Baca pembahasan di setiap soal, ulangi lab simulasi, lalu coba soal lagi.";
+    }
+  }
+
+  $("quiz-check").addEventListener("click", function(){
+    if(answeredCount()<QUIZ.length) return;
+    checked = true; renderQuiz();
+    try { $("score-box").scrollIntoView({behavior:"smooth", block:"center"}); } catch(e){}
+  });
+  $("quiz-reset").addEventListener("click", function(){
+    answers={}; checked=false; renderQuiz();
+    try { $("quiz").scrollIntoView({behavior:"smooth", block:"start"}); } catch(e){}
+  });
+
+  // ---------- v2 learning tools ----------
+  function scoreValue(){return checked?QUIZ.reduce((n,q,i)=>n+(answers[i]===q.a),0):null;}
+  function summary(){return {materi:document.querySelectorAll('.learned:checked').length,langkah:evaluate(read()).steps.filter(x=>x.ok).length,uji:lastRun&&lastConfig===JSON.stringify(read())?lastRun.tests.filter(x=>x.ok).length:null,skor:scoreValue()};}
+  function recap(){const v=summary();const complete=v.materi===5&&v.uji===7&&v.skor>=4;$("recap-metrics").replaceChildren(); [[v.materi+'/5','Materi'],[v.langkah+'/5','Konfigurasi'],[v.uji===null?'—':v.uji+'/7','Uji terbaru'],[v.skor===null?'—':v.skor+'/5','Evaluasi']].forEach(([a,b])=>{const d=document.createElement('div'),st=document.createElement('strong'),sp=document.createElement('span');st.textContent=a;sp.textContent=b;d.append(st,sp);$('recap-metrics').append(d);});$('completion').textContent=complete?'Latihan tuntas':'Latihan belum tuntas';$('completion-note').textContent=complete?'Selamat! Lanjutkan praktik perangkat nyata dengan pendampingan guru.':'Lengkapi materi, uji konektivitas terbaru dan evaluasi.';$('certificate').disabled=!complete;return complete;}
+  function download(name,text){const u=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+  function cli(command){const raw=command.trim(); if(raw==='help')return 'Perintah yang didukung:\n'+['/ip address add address=10.10.10.2/30 interface=ether1','/ip route add dst-address=0.0.0.0/0 gateway=10.10.10.1','/ip dns set servers=8.8.8.8 allow-remote-requests=yes','/ip pool add name=pool-lan ranges=192.168.50.10-192.168.50.100','/ip dhcp-server add name=dhcp-lan interface=ether2 address-pool=pool-lan disabled=no','/ip dhcp-server network add address=192.168.50.0/24 gateway=192.168.50.1 dns-server=192.168.50.1','/ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade','/ip address print','ping 10.10.10.1','ping 8.8.8.8','ping google.com'].join('\n');
+  const r=evaluate(read()); if(raw==='/ip address print')return r.cli.filter(x=>x.startsWith('/ip address')).join('\n')||'Belum ada alamat.';if(raw.startsWith('ping ')){const i=['10.10.10.1','8.8.8.8','google.com'].indexOf(raw.slice(5));return i<0?'Target di luar skenario.':(r.tests[i].ok?'Berhasil: ':'Gagal: ')+r.tests[i].why;}
+  const m=raw.match(/^(\/ip (?:dhcp-server network|dhcp-server|firewall nat|address|route|dns|pool) (?:add|set)) (.+)$/);if(!m)return 'Perintah tidak didukung. Ketik help.';const k={};for(const token of m[2].split(/\s+/)){const a=token.match(/^([\w-]+)=([^=\s]+)$/);if(!a||Object.hasOwn(k,a[1]))return 'Format parameter tidak valid.';k[a[1]]=a[2];}const updates={};const ip=x=>toInt(x)!==null;const iface=x=>['ether1','ether2'].includes(x);const exact=(...keys)=>Object.keys(k).length===keys.length&&keys.every(x=>Object.hasOwn(k,x));switch(m[1]){case '/ip address add':if(!exact('address','interface')||!parseCidr(k.address)||!iface(k.interface))break;updates[k.interface==='ether1'?'a1-addr':'a2-addr']=k.address;updates[k.interface==='ether1'?'a1-if':'a2-if']=k.interface;break;case '/ip route add':if(exact('dst-address','gateway')&&k['dst-address']==='0.0.0.0/0'&&ip(k.gateway))Object.assign(updates,{'rt-dst':k['dst-address'],'rt-gw':k.gateway});break;case '/ip dns set':if(exact('servers','allow-remote-requests')&&k.servers.split(',').every(ip)&&['yes','no'].includes(k['allow-remote-requests']))Object.assign(updates,{'dns-servers':k.servers,'dns-remote':k['allow-remote-requests']==='yes'});break;case '/ip pool add':{const a=(k.ranges||'').split('-');if(exact('name','ranges')&&k.name==='pool-lan'&&a.length===2&&a.every(ip))Object.assign(updates,{'pool-start':a[0],'pool-end':a[1]});break;}case '/ip dhcp-server add':if(exact('name','interface','address-pool','disabled')&&k.name==='dhcp-lan'&&iface(k.interface)&&k['address-pool']==='pool-lan'&&['yes','no'].includes(k.disabled))Object.assign(updates,{'dhcp-on':k.disabled==='no','dhcp-if':k.interface});break;case '/ip dhcp-server network add':if(exact('address','gateway','dns-server')&&k.address==='192.168.50.0/24'&&ip(k.gateway)&&ip(k['dns-server']))Object.assign(updates,{'dhcp-gw':k.gateway,'dhcp-dns':k['dns-server']});break;case '/ip firewall nat add':if(exact('chain','out-interface','action')&&['srcnat','dstnat'].includes(k.chain)&&iface(k['out-interface'])&&['masquerade','accept','drop'].includes(k.action))Object.assign(updates,{'nat-on':true,'nat-chain':k.chain,'nat-out':k['out-interface'],'nat-action':k.action});break;}if(!Object.keys(updates).length)return 'Parameter tidak sesuai subset latihan. Ketik help.';Object.entries(updates).forEach(([id,v])=>{$(id).type==='checkbox'?$(id).checked=v:$(id).value=v;});refresh();save();return 'Konfigurasi diterapkan pada panel simulasi.';}
+  function packet(){const r=evaluate(read()),dns=$('packet-kind').value==='dns';const stages=[{ok:r.tests[3].ok,x:530,y:52,label:'PC1 belum mendapat IP.'},{ok:r.tests[4].ok,x:270,y:135,label:'Gateway klien belum benar.'},{ok:r.tests[1].ok,x:270,y:135,label:'Router belum mencapai internet.'},{ok:r.tests[5].ok,x:270,y:135,label:'NAT belum berfungsi.'},{ok:!dns||r.tests[6].ok,x:66,y:135,label:'Resolusi nama gagal.'}];const failed=stages.find(x=>!x.ok),s=$('topo');s.querySelectorAll('.packet-dot').forEach(x=>x.remove());const dot=el('circle',{class:'packet-dot',r:7,cx:530,cy:52,fill:failed?'var(--bad)':'var(--ok)',stroke:'var(--surface)','stroke-width':2});s.append(dot);const end=failed||{x:66,y:135};const path=end.x===530?'530,52;530,52':end.x===270?'530,52;430,135;270,135':'530,52;430,135;270,135;66,135';if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const motion=el('animateMotion',{dur:'1.5s',fill:'freeze',path:'M'+path.replaceAll(';',' L')});dot.setAttribute('cx','0');dot.setAttribute('cy','0');dot.append(motion);}else{dot.setAttribute('cx',end.x);dot.setAttribute('cy',end.y);} $('packet-status').textContent=failed?'Gagal — '+failed.label:'Berhasil — paket mencapai tujuan simulasi.';}
+  const STORAGE='simkor-v2-session';function save(){try{localStorage.setItem(STORAGE,JSON.stringify({config:read(),mode:$('scenario').value,fault:$('fault').value,history,attempt,lastRun:lastRun?JSON.parse(lastConfig):null,answers,checked,learn:Array.from(document.querySelectorAll('.learned'),x=>x.checked),notes:prompts.map((_,i)=>$('note'+i).value),theme:$('theme').value,sound:$('sound').checked}));}catch(e){}}
+  function initExtra(){document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));$('cli-form').addEventListener('submit',e=>{e.preventDefault();const c=$('cli-input').value;if(!c.trim())return;$('cli-output').textContent='> '+c+'\n'+cli(c);$('cli-input').value='';});$('packet').addEventListener('click',packet);$('download-summary').addEventListener('click',()=>{const v=summary();download('Rekap-SIMKOR.txt','SIMKOR 2.0 — Rekap latihan\n'+JSON.stringify(v,null,2)+'\nBukan nilai resmi sekolah.');});$('certificate').addEventListener('click',()=>{if(recap())window.print();});$('clear-session').addEventListener('click',()=>{if(confirm('Hapus seluruh progres dan catatan pada perangkat ini?')){try{localStorage.removeItem(STORAGE);}catch(e){}location.reload();}});try{const v=JSON.parse(localStorage.getItem(STORAGE)||'null');if(v){$('scenario').value=v.mode;$('fault').value=v.fault;loadMode(false);FIELDS.forEach(id=>{if(Object.hasOwn(v.config,id))$(id).type==='checkbox'?$(id).checked=v.config[id]:$(id).value=v.config[id];});history=v.history;attempt=v.attempt;lastRun=v.lastRun?evaluate(v.lastRun):null;lastConfig=v.lastRun?JSON.stringify(v.lastRun):'';answers=v.answers;checked=v.checked;v.learn.forEach((x,i)=>$('learn'+(i+1)).checked=x);v.notes.forEach((x,i)=>$('note'+i).value=x);$('theme').value=v.theme;$('theme').dispatchEvent(new Event('change'));$('sound').checked=v.sound;refresh();renderHasil();renderQuiz();}}catch(e){}document.addEventListener('input',save);document.addEventListener('change',save);document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('#clear-session'))save();});}
+  // ---------- init ----------
+  var prompts=["E1 · Ubah interface DHCP ke ether1. Apa yang terjadi pada IP PC dan mengapa?","E2 · Ubah out-interface NAT ke ether2. Uji mana yang pertama gagal?","E3 · Gunakan DNS klien 192.168.50.1 dan matikan Allow Remote Requests. Bandingkan ping IP dengan nama domain.","E4 · Ubah pool awal menjadi 192.168.50.1. Apa umpan balik dan risiko konflik alamat?","Refleksi 1 · Uji pertama yang gagal dan penyebabnya?","Refleksi 2 · Mengapa NAT harus mengarah ke WAN?","Refleksi 3 · Mengapa ping IP bisa berhasil saat nama domain gagal?"];
+  prompts.forEach(function(q,i){var l=document.createElement("label");l.className="worksheet";l.textContent=q;var t=document.createElement("textarea");t.rows=3;t.id="note"+i;t.placeholder="Catat hasil pengamatan dan alasanmu";l.appendChild(t);$(i<4?"lkpd":"reflection").appendChild(l);});
+  $("export").addEventListener("click",function(){var text="LKPD SIMKOR\n\n"+prompts.map(function(q,i){return q+"\n"+($("note"+i).value||"(belum diisi)");}).join("\n\n")+"\n\nRiwayat uji: "+history.join(", ");var u=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"})),a=document.createElement("a");a.href=u;a.download="LKPD-SIMKOR.txt";a.click();setTimeout(function(){URL.revokeObjectURL(u);},1000);});
+  loadMode(false); renderQuiz();
+  initExtra(); if(tabs.some(b=>b.dataset.tab===h))show(h);
+  if(location.protocol!=="file:" && "serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(function(){});
+
+})();
+
+</script>
+</body>
+</html>
